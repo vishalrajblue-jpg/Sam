@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<title>Sam</title>
+<style>
+  :root{
+    --glass:#0a1018;
+    --phos:#a9dcff;
+    --phos-dim:#5f93bb;
+    --glow:rgba(150,215,255,.55);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;background:#000;overflow:hidden;font-family:ui-monospace,"SF Mono",Menlo,monospace;}
+  body{display:flex;align-items:center;justify-content:center;}
+
+  #tube{
+    position:relative;width:100vw;height:100vh;
+    background:radial-gradient(ellipse at 50% 45%, #101a26 0%, var(--glass) 55%, #05080c 100%);
+    overflow:hidden;
+    transition:filter .6s ease, opacity .6s ease;
+  }
+  #face{width:100%;height:100%;display:block;overflow:visible;}
+  .lit{fill:var(--phos);filter:drop-shadow(0 0 10px var(--glow)) drop-shadow(0 0 26px rgba(120,190,255,.3));}
+  .litstroke{fill:none;stroke:var(--phos);stroke-linecap:round;stroke-linejoin:round;
+    filter:drop-shadow(0 0 10px var(--glow)) drop-shadow(0 0 26px rgba(120,190,255,.3));}
+  #blushL,#blushR{fill:#ff8fb0;opacity:0;filter:blur(6px) drop-shadow(0 0 8px rgba(255,120,160,.6));}
+
+  /* CRT texture */
+  #scan{position:absolute;inset:0;pointer-events:none;
+    background:repeating-linear-gradient(to bottom, rgba(0,0,0,.28) 0 1px, rgba(0,0,0,0) 1px 3px);
+    mix-blend-mode:multiply;opacity:.7;}
+  #vig{position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(ellipse at 50% 50%, rgba(0,0,0,0) 55%, rgba(0,0,0,.75) 100%);}
+
+  #zzz{position:absolute;left:64%;top:22%;pointer-events:none;}
+  .z{position:absolute;color:var(--phos);font-weight:700;opacity:0;
+     text-shadow:0 0 12px var(--glow);}
+  @keyframes float{
+    0%{opacity:0;transform:translate(0,0) rotate(-8deg) scale(.6)}
+    18%{opacity:.9}
+    100%{opacity:0;transform:translate(38px,-90px) rotate(14deg) scale(1.25)}
+  }
+  #tube.crtoff{animation:crtoff .85s cubic-bezier(.6,0,.2,1) forwards;}
+  @keyframes crtoff{
+    0%{transform:scale(1,1);filter:brightness(1)}
+    55%{transform:scale(1.02,.008);filter:brightness(3)}
+    75%{transform:scale(.28,.006);filter:brightness(3)}
+    100%{transform:scale(.02,.004);filter:brightness(0)}
+  }
+  #tube.dim{filter:brightness(.42) saturate(.8);}
+
+  #boot{position:absolute;inset:0;display:flex;flex-direction:column;gap:18px;
+    align-items:center;justify-content:center;background:#05080c;z-index:9;}
+  #boot h1{color:var(--phos);font-size:clamp(28px,9vw,54px);letter-spacing:.32em;
+    text-shadow:0 0 18px var(--glow);font-weight:700;}
+  #boot p{color:var(--phos-dim);font-size:13px;letter-spacing:.12em;text-align:center;padding:0 28px;line-height:1.7}
+  #boot button{margin-top:6px;background:none;border:1.5px solid var(--phos-dim);color:var(--phos);
+    padding:14px 30px;border-radius:999px;font:inherit;font-size:14px;letter-spacing:.18em;}
+  #boot button:active{background:rgba(169,220,255,.12)}
+
+  #cap{position:absolute;left:0;right:0;bottom:14px;text-align:center;color:var(--phos-dim);
+    font-size:11px;letter-spacing:.14em;opacity:.55;padding:0 16px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;}
+  #diag{position:absolute;left:0;right:0;top:8px;text-align:center;color:#3d5b75;
+    font-size:10px;letter-spacing:.1em;padding:0 12px;pointer-events:none;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  #diag.bad{color:#ff7a8f;}
+  #ear{position:absolute;left:50%;transform:translateX(-50%);bottom:34px;width:8px;height:8px;
+    border-radius:50%;background:var(--phos);opacity:0;box-shadow:0 0 14px var(--glow);}
+  #ear.on{opacity:1;animation:pulse 1.1s infinite ease-in-out;}
+  @keyframes pulse{0%,100%{transform:translateX(-50%) scale(1);opacity:.5}50%{transform:translateX(-50%) scale(2.1);opacity:1}}
+
+  #tap{position:absolute;right:0;bottom:0;width:64px;height:64px;z-index:8;}
+  #panel{position:absolute;inset:auto 0 0 0;background:#070b11;border-top:1px solid #1c2735;
+    padding:12px;display:none;z-index:10;gap:8px;flex-direction:column}
+  #panel.on{display:flex}
+  #panel input{width:100%;background:#0e141d;border:1px solid #22303f;color:var(--phos);
+    padding:12px;border-radius:8px;font:inherit;font-size:14px}
+  .row{display:flex;gap:8px;flex-wrap:wrap}
+  .row button{flex:1;min-width:74px;background:#0e141d;border:1px solid #22303f;color:var(--phos-dim);
+    padding:9px;border-radius:8px;font:inherit;font-size:11px}
+  @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<div id="tube">
+  <svg id="face" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid meet">
+    <g id="root">
+      <ellipse id="blushL" cx="140" cy="196" rx="26" ry="11"/>
+      <ellipse id="blushR" cx="260" cy="196" rx="26" ry="11"/>
+      <path id="eyeL" class="lit" d=""/>
+      <path id="eyeR" class="lit" d=""/>
+      <path id="eyeLs" class="litstroke" d="" stroke-width="9"/>
+      <path id="eyeRs" class="litstroke" d="" stroke-width="9"/>
+      <path id="mouthF" class="lit" d=""/>
+      <path id="mouthS" class="litstroke" d="" stroke-width="9"/>
+      <path id="tears" class="lit" d="" opacity="0"/>
+      <text id="clock" class="lit" x="200" y="170" text-anchor="middle"
+            font-family="ui-monospace,Menlo,monospace" font-size="84" font-weight="700"
+            letter-spacing="4" opacity="0">--:--</text>
+    </g>
+  </svg>
+  <div id="zzz"></div>
+  <div id="ear"></div>
+  <div id="cap"></div>
+  <div id="diag"></div>
+  <div id="scan"></div>
+  <div id="vig"></div>
+  <div id="tap"></div>
+
+  <div id="panel">
+    <input id="txt" placeholder="type a command (same as saying it)" autocomplete="off">
+    <div class="row">
+      <button data-a="cycle">cycle faces</button>
+      <button data-a="sleep">sleep now</button>
+      <button data-a="time">show time</button>
+      <button data-a="close">close</button>
+    </div>
+    <div class="row" id="keyrow">
+      <input id="key" placeholder="Anthropic API key (only if running off-device)" autocomplete="off">
+    </div>
+  </div>
+
+  <div id="boot">
+    <h1>SAM</h1>
+    <p>Say <b>“Sam”</b> to wake me.<br>Tap to grant mic + go fullscreen.</p>
+    <button id="go">TAP TO START</button>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   SAM — kawaii desk assistant for an old Android phone
+   Single file. Chrome for Android. Face = SVG, voice = Web Speech.
+   ============================================================ */
+
+const $ = id => document.getElementById(id);
+const CX = 200, EYEY = 132, MOUTHY = 214;
+
+/* ---------- path helpers ---------- */
+function rr(cx,cy,w,h,r){
+  const x=cx-w/2, y=cy-h/2; r=Math.max(0,Math.min(r,w/2,h/2));
+  return `M${x+r},${y}h${w-2*r}a${r},${r} 0 0 1 ${r},${r}v${h-2*r}a${r},${r} 0 0 1 ${-r},${r}h${-(w-2*r)}a${r},${r} 0 0 1 ${-r},${-r}v${-(h-2*r)}a${r},${r} 0 0 1 ${r},${-r}z`;
+}
+function heart(cx,cy,s){
+  const w=s*1.15,h=s;
+  return `M${cx},${cy+h*.42}C${cx-w*.95},${cy-h*.05} ${cx-w*.5},${cy-h*.75} ${cx},${cy-h*.22}`
+       + `C${cx+w*.5},${cy-h*.75} ${cx+w*.95},${cy-h*.05} ${cx},${cy+h*.42}z`;
+}
+function star(cx,cy,R){
+  let d='', r=R*.44;
+  for(let i=0;i<10;i++){
+    const a=-Math.PI/2 + i*Math.PI/5, rad = i%2?r:R;
+    d += (i?'L':'M') + (cx+Math.cos(a)*rad).toFixed(2) + ',' + (cy+Math.sin(a)*rad).toFixed(2);
+  }
+  return d+'z';
+}
+function spiral(cx,cy,R){
+  let d='';
+  for(let i=0;i<=64;i++){
+    const t=i/64, a=t*Math.PI*4.2, rad=R*t;
+    d += (i?'L':'M') + (cx+Math.cos(a)*rad).toFixed(2) + ',' + (cy+Math.sin(a)*rad).toFixed(2);
+  }
+  return d;
+}
+function arc(cx,cy,w,h,up){ // up:true = ^ , false = u
+  const k = up ? -h : h;
+  return `M${cx-w/2},${cy+(up?h*.35:-h*.35)}Q${cx},${cy+k*.9} ${cx+w/2},${cy+(up?h*.35:-h*.35)}`;
+}
+function wave(cx,cy,w,h){
+  const q=w/4;
+  return `M${cx-w/2},${cy}q${q/2},${-h} ${q},0t${q},0t${q},0t${q},0`;
+}
+function cat(cx,cy,w,h){
+  const q=w/2;
+  return `M${cx-w/2},${cy-h*.2}q${q/2},${h*1.2} ${q},0q${q/2},${h*1.2} ${q},0`;
+}
+function halfDisc(cx,cy,w,h){ // open smile: flat top, round bottom
+  return `M${cx-w/2},${cy-h/2}h${w}a${w/2},${h} 0 0 1 ${-w},0z`;
+}
+function ellipsePath(cx,cy,rx,ry){
+  return `M${cx-rx},${cy}a${rx},${ry} 0 1 0 ${rx*2},0a${rx},${ry} 0 1 0 ${-rx*2},0z`;
+}
+
+/* ---------- expression model ---------- */
+const BASE = {
+  eyeShape:'rect', eyeW:54, eyeH:80, eyeRx:16, eyeGap:112, eyeY:0, eyeX:0, eyeRot:0, eyeSw:9,
+  mouthShape:'line', mouthW:36, mouthH:11, mouthY:0, mouthSw:9,
+  blush:0, tear:0, faceX:0, faceY:0, scale:1, tilt:0
+};
+const E = (o) => Object.assign({}, BASE, o);
+
+const EXPR = {
+  /* 1  */ neutral:   E({}),
+  /* 2  */ happy:     E({eyeShape:'arcUp', eyeH:34, eyeW:56, mouthShape:'smile', mouthW:60, mouthH:20, blush:.35}),
+  /* 3  */ blink:     E({eyeH:9, eyeRx:5}),
+  /* 4  */ wink:      E({eyeShape:'wink', eyeH:80, mouthShape:'smile', mouthW:54, mouthH:18, blush:.45, tilt:-3}),
+  /* 5  */ sleepy:    E({eyeShape:'arcDown', eyeH:22, eyeW:52, mouthShape:'wave', mouthW:38, mouthH:6, blush:.2, faceY:6}),
+  /* 6  */ asleep:    E({eyeShape:'arcDown', eyeH:14, eyeW:48, mouthShape:'oval', mouthW:16, mouthH:14, blush:.15, faceY:10}),
+  /* 7  */ thinking:  E({eyeShape:'rect', eyeH:52, eyeY:-8, eyeX:14, eyeRot:-8, mouthShape:'wave', mouthW:34, mouthH:8, tilt:-4}),
+  /* 8  */ curious:   E({eyeW:60, eyeH:92, eyeGap:106, mouthShape:'oval', mouthW:16, mouthH:16, tilt:6}),
+  /* 9  */ excited:   E({eyeShape:'arcUp', eyeH:40, eyeW:60, mouthShape:'d', mouthW:66, mouthH:34, blush:.6, scale:1.05}),
+  /* 10 */ love:      E({eyeShape:'heart', eyeH:74, eyeGap:114, mouthShape:'cat', mouthW:48, mouthH:12, blush:.85}),
+  /* 11 */ surprised: E({eyeShape:'ring', eyeH:78, eyeSw:11, mouthShape:'oval', mouthW:30, mouthH:40, faceY:-4}),
+  /* 12 */ confused:  E({eyeShape:'mismatch', eyeH:70, mouthShape:'wave', mouthW:40, mouthH:9, tilt:7}),
+  /* 13 */ smug:      E({eyeShape:'arcDown', eyeH:24, eyeW:54, mouthShape:'smirk', mouthW:46, mouthH:14, tilt:-3}),
+  /* 14 */ sad:       E({eyeShape:'rect', eyeH:66, eyeRx:22, mouthShape:'frown', mouthW:44, mouthH:14, faceY:8, blush:.2}),
+  /* 15 */ crying:    E({eyeShape:'arcDown', eyeH:26, mouthShape:'frown', mouthW:50, mouthH:18, tear:1, blush:.4, faceY:6}),
+  /* 16 */ pout:      E({eyeShape:'angry', eyeH:60, mouthShape:'oval', mouthW:20, mouthH:16, blush:.5}),
+  /* 17 */ dizzy:     E({eyeShape:'spiral', eyeH:74, eyeSw:6, mouthShape:'wave', mouthW:44, mouthH:10, tilt:5}),
+  /* 18 */ laughing:  E({eyeShape:'arcUp', eyeH:36, mouthShape:'d', mouthW:74, mouthH:44, blush:.55, tilt:-5}),
+  /* 19 */ shy:       E({eyeShape:'arcDown', eyeH:20, eyeW:50, mouthShape:'wave', mouthW:26, mouthH:6, blush:1, faceY:6, tilt:4}),
+  /* 20 */ listening: E({eyeW:56, eyeH:88, eyeRx:18, mouthShape:'oval', mouthW:14, mouthH:12, scale:1.02}),
+  /* 21 */ bored:     E({eyeShape:'lidded', eyeH:40, mouthShape:'line', mouthW:44, mouthH:8, eyeX:10}),
+  /* 22 */ starstruck:E({eyeShape:'star', eyeH:80, mouthShape:'d', mouthW:56, mouthH:30, blush:.5}),
+  /* 23 */ sassy:     E({eyeShape:'lidded', eyeH:44, eyeX:-16, mouthShape:'smirk', mouthW:44, mouthH:12, tilt:3}),
+  /* 24 */ proud:     E({eyeShape:'arcUp', eyeH:32, mouthShape:'cat', mouthW:52, mouthH:14, faceY:-6, scale:1.03}),
+  /* 25 */ dead:      E({eyeShape:'x', eyeH:60, eyeSw:8, mouthShape:'wave', mouthW:38, mouthH:8}),
+  /* 26 */ dots:      E({eyeH:12, eyeW:12, eyeRx:6, mouthShape:'none'})
+};
+const EXPR_NAMES = Object.keys(EXPR).filter(n => !['blink','dots'].includes(n));
+
+/* ---------- animation engine ---------- */
+let cur = Object.assign({}, EXPR.neutral);
+let tgt = Object.assign({}, EXPR.neutral);
+let speaking = false, talkAmp = 0, timeMode = false, sleeping = false;
+let blinkAt = performance.now() + 2600, blinking = 0;
+
+function setExpr(name, snap){
+  const e = EXPR[name] || EXPR.neutral;
+  tgt = Object.assign({}, e);
+  if(snap) for(const k in tgt) if(typeof tgt[k]==='number') cur[k]=tgt[k];
+  for(const k in tgt) if(typeof tgt[k]!=='number') cur[k]=tgt[k];
+}
+const lerp = (a,b,t) => a + (b-a)*t;
+
+function drawEye(el, els, side, p, t){
+  const cx = CX + side*(p.eyeGap/2) + p.eyeX, cy = EYEY + p.eyeY;
+  let h = p.eyeH;
+  if(blinking > 0 && !['heart','star','x','spiral','ring'].includes(p.eyeShape) && !sleeping)
+    h = lerp(h, 8, blinking);
+  const w = p.eyeW, sh = p.eyeShape;
+  const rot = p.eyeRot * side;
+  const setF = d => { el.setAttribute('d', d); els.setAttribute('d',''); };
+  const setS = (d,sw) => { els.setAttribute('d', d); els.setAttribute('stroke-width', sw||p.eyeSw); el.setAttribute('d',''); };
+
+  if(sh==='rect' || (sh==='wink' && side<0)) setF(rr(cx,cy,w,h,p.eyeRx));
+  else if(sh==='wink' && side>0) setS(arc(cx,cy,w,26,true), 9);
+  else if(sh==='mismatch') setF(side<0 ? rr(cx,cy,w,h,p.eyeRx) : rr(cx,cy,w*.72,h*.55,p.eyeRx));
+  else if(sh==='arcUp') setS(arc(cx,cy,w,h,true));
+  else if(sh==='arcDown') setS(arc(cx,cy,w,h,false));
+  else if(sh==='heart') setF(heart(cx,cy,h));
+  else if(sh==='star') setF(star(cx,cy,h/2));
+  else if(sh==='spiral') setS(spiral(cx,cy,h/2));
+  else if(sh==='ring') setS(ellipsePath(cx,cy,w/2,h/2));
+  else if(sh==='x'){ const a=h/2.6; setS(`M${cx-a},${cy-a}L${cx+a},${cy+a}M${cx+a},${cy-a}L${cx-a},${cy+a}`); }
+  else if(sh==='lidded') setF(rr(cx,cy+h*.18,w,h*.62,p.eyeRx*.7));
+  else if(sh==='angry') setF(rr(cx,cy,w,h,p.eyeRx));
+  else setF(rr(cx,cy,w,h,p.eyeRx));
+
+  const tr = `rotate(${(sh==='angry' ? side*16 : rot).toFixed(2)} ${cx} ${cy})`;
+  el.setAttribute('transform', tr); els.setAttribute('transform', tr);
+}
+
+function drawMouth(p){
+  const f=$('mouthF'), s=$('mouthS');
+  const cy = MOUTHY + p.mouthY + p.faceY*0;
+  let shape = p.mouthShape, w = p.mouthW, h = p.mouthH;
+  if(speaking && !timeMode){ shape = 'd'; w = 58 + talkAmp*16; h = 6 + talkAmp*40; }
+  const setF = d => { f.setAttribute('d', d); s.setAttribute('d',''); };
+  const setS = d => { s.setAttribute('d', d); s.setAttribute('stroke-width', p.mouthSw); f.setAttribute('d',''); };
+
+  if(shape==='none'){ f.setAttribute('d',''); s.setAttribute('d',''); }
+  else if(shape==='line') setF(rr(CX,cy,w,h,h/2));
+  else if(shape==='oval') setF(ellipsePath(CX,cy,w/2,h/2));
+  else if(shape==='d') setF(halfDisc(CX,cy-h/2+4,w,h));
+  else if(shape==='smile') setS(arc(CX,cy,w,h,false));
+  else if(shape==='frown') setS(arc(CX,cy,w,h,true));
+  else if(shape==='wave') setS(wave(CX,cy,w,h));
+  else if(shape==='cat') setS(cat(CX,cy,w,h));
+  else if(shape==='smirk') setS(`M${CX-w/2},${cy}q${w*.55},${h*1.3} ${w},${-h*.5}`);
+}
+
+function frame(now){
+  requestAnimationFrame(frame);
+  const k = .16;
+  for(const key in tgt) if(typeof tgt[key]==='number') cur[key] = lerp(cur[key], tgt[key], k);
+  for(const key in tgt) if(typeof tgt[key]!=='number') cur[key] = tgt[key];
+
+  // blink cycle
+  if(!sleeping && !timeMode){
+    if(now > blinkAt){ blinking = 1; blinkAt = now + 1800 + Math.random()*3800; }
+    if(blinking > 0) blinking = Math.max(0, blinking - 0.14);
+  } else blinking = 0;
+
+  // talking mouth
+  if(speaking){
+    const t = now/1000;
+    talkAmp = Math.min(1, Math.max(0,
+      .45 + .38*Math.sin(t*17.3) + .22*Math.sin(t*9.1+1.7) + .12*Math.sin(t*29.7)));
+  } else talkAmp = lerp(talkAmp, 0, .2);
+
+  // idle breathing sway
+  const br = Math.sin(now/1400)*1.6;
+
+  if(timeMode){
+    $('eyeL').setAttribute('d',''); $('eyeR').setAttribute('d','');
+    $('eyeLs').setAttribute('d',''); $('eyeRs').setAttribute('d','');
+  } else {
+    drawEye($('eyeL'), $('eyeLs'), -1, cur, now);
+    drawEye($('eyeR'), $('eyeRs'), +1, cur, now);
+  }
+  drawMouth(cur);
+
+  $('blushL').setAttribute('opacity', cur.blush*.75);
+  $('blushR').setAttribute('opacity', cur.blush*.75);
+  $('blushL').setAttribute('cx', CX - cur.eyeGap/2 - 6 + cur.eyeX);
+  $('blushR').setAttribute('cx', CX + cur.eyeGap/2 + 6 + cur.eyeX);
+  $('blushL').setAttribute('cy', EYEY + 58 + cur.eyeY);
+  $('blushR').setAttribute('cy', EYEY + 58 + cur.eyeY);
+
+  if(cur.tear > .02){
+    const drop = ((now/700)%1);
+    const y = EYEY + 30 + drop*70;
+    const o = 1-drop;
+    $('tears').setAttribute('opacity', cur.tear*o);
+    $('tears').setAttribute('d',
+      ellipsePath(CX-cur.eyeGap/2, y, 5, 8) + ellipsePath(CX+cur.eyeGap/2, y-18, 5, 8));
+  } else $('tears').setAttribute('opacity', 0);
+
+  $('root').setAttribute('transform',
+    `translate(${cur.faceX} ${cur.faceY+br}) rotate(${cur.tilt} 200 160) scale(${cur.scale})`);
+}
+requestAnimationFrame(frame);
+
+/* ---------- caption ---------- */
+let capTimer;
+function say_cap(t){
+  $('cap').textContent = t || '';
+  clearTimeout(capTimer);
+  if(t) capTimer = setTimeout(()=>{ $('cap').textContent=''; }, 6000);
+}
+
+/* ---------- Zzz ---------- */
+function zzz(on){
+  const box = $('zzz'); box.innerHTML='';
+  if(!on) return;
+  [0,1,2].forEach(i=>{
+    const s=document.createElement('div');
+    s.className='z'; s.textContent='z';
+    s.style.fontSize = (16+i*9)+'px';
+    s.style.left = (i*10)+'px';
+    s.style.animation = `float ${2.6+i*.35}s ${i*.75}s infinite ease-out`;
+    box.appendChild(s);
+  });
+}
+
+/* ---------- sleep: 5 different exits ---------- */
+const SLEEPS = [
+  function droop(){            // 1. slow eyelid droop
+    setExpr('sleepy');
+    setTimeout(()=>{ setExpr('asleep'); zzz(true); $('tube').classList.add('dim'); }, 1800);
+  },
+  function yawn(){             // 2. big yawn, then out
+    tgt = E({eyeShape:'arcUp', eyeH:30, mouthShape:'oval', mouthW:44, mouthH:56, blush:.4});
+    setTimeout(()=>setExpr('sleepy'), 1300);
+    setTimeout(()=>{ setExpr('asleep'); zzz(true); $('tube').classList.add('dim'); }, 2600);
+  },
+  function crt(){              // 3. CRT power-off collapse
+    setExpr('blink');
+    setTimeout(()=>{
+      $('tube').classList.add('crtoff');
+      setTimeout(()=>{ $('tube').classList.remove('crtoff'); $('tube').classList.add('dim');
+        setExpr('dots', true); zzz(true); }, 900);
+    }, 500);
+  },
+  function breathe(){          // 4. fade to two breathing dots
+    setExpr('bored');
+    setTimeout(()=>{ setExpr('dots'); $('tube').classList.add('dim'); }, 1400);
+    setTimeout(()=>{
+      let up=true;
+      breatheTimer = setInterval(()=>{ tgt.eyeH = up?20:8; tgt.eyeW = up?20:8; up=!up; }, 1500);
+    }, 2200);
+  },
+  function melt(){             // 5. slides down out of frame
+    setExpr('sleepy');
+    setTimeout(()=>{ tgt.faceY = 190; tgt.scale = .9; tgt.mouthShape='line'; }, 900);
+    setTimeout(()=>{ zzz(true); $('tube').classList.add('dim'); }, 2400);
+  }
+];
+let breatheTimer = null;
+
+function goSleep(){
+  if(sleeping) return;
+  sleeping = true;
+  SLEEPS[Math.floor(Math.random()*SLEEPS.length)]();
+}
+function wake(){
+  if(!sleeping) return;
+  sleeping = false;
+  clearInterval(breatheTimer); breatheTimer = null;
+  zzz(false);
+  $('tube').classList.remove('dim','crtoff');
+  setExpr('surprised');
+  setTimeout(()=>setExpr('happy'), 500);
+}
+
+/* ---------- idle timer (3 minutes) ---------- */
+let idleAt = Date.now();
+function poke(){ idleAt = Date.now(); if(sleeping) wake(); }
+setInterval(()=>{ if(!sleeping && Date.now()-idleAt > 180000) goSleep(); }, 2000);
+
+/* ---------- clock ---------- */
+function showTime(){
+  poke();
+  setExpr('curious');
+  setTimeout(()=>{
+    timeMode = true;
+    $('clock').setAttribute('opacity', 1);
+    tgt.mouthShape = 'smile'; tgt.mouthW = 50; tgt.mouthH = 16; tgt.blush = .4;
+    let n = 0;
+    const tick = setInterval(()=>{
+      const d = new Date();
+      const hh = String(d.getHours()%12 || 12).padStart(2,'0');
+      const mm = String(d.getMinutes()).padStart(2,'0');
+      $('clock').textContent = hh + (n%2 ? ' ' : ':') + mm;
+      n++;
+    }, 500);
+    speak(pick([
+      "It is "+niceTime()+". Time flies when you are staring at me.",
+      niceTime()+" on the dot. You are welcome.",
+      "My eyeballs say "+niceTime()+"."
+    ]));
+    setTimeout(()=>{
+      clearInterval(tick);
+      $('clock').setAttribute('opacity', 0);
+      timeMode = false;
+      setExpr('happy');
+      setTimeout(()=>setExpr('neutral'), 1400);
+    }, 6000);
+  }, 400);
+}
+function niceTime(){
+  const d = new Date();
+  return (d.getHours()%12||12) + ":" + String(d.getMinutes()).padStart(2,'0') + " " + (d.getHours()<12?"AM":"PM");
+}
+
+/* ---------- voice out ---------- */
+let voice = null;
+function pickVoice(){
+  const vs = speechSynthesis.getVoices();
+  voice = vs.find(v=>/en-IN/i.test(v.lang) && /female|google/i.test(v.name))
+       || vs.find(v=>/en-GB|en-US/i.test(v.lang) && /female|google|samantha|karen/i.test(v.name))
+       || vs.find(v=>/^en/i.test(v.lang)) || vs[0] || null;
+}
+speechSynthesis.onvoiceschanged = pickVoice; pickVoice();
+
+function speak(text, expr){
+  say_cap(text);
+  if(expr) setExpr(expr);
+  try{ speechSynthesis.cancel(); }catch(e){}
+  const u = new SpeechSynthesisUtterance(text);
+  if(voice) u.voice = voice;
+  u.pitch = 1.55; u.rate = 1.04; u.volume = 1;
+  u.onstart = ()=>{ speaking = true; muteWhileSpeaking(true); };
+  u.onend = ()=>{
+    speaking = false; muteWhileSpeaking(false); poke();
+    setTimeout(()=>{ if(!sleeping && !timeMode) setExpr('neutral'); }, 2200);
+  };
+  u.onerror = ()=>{ speaking = false; muteWhileSpeaking(false); };
+  speechSynthesis.speak(u);
+}
+
+/* ---------- canned answers ---------- */
+const pick = a => a[Math.floor(Math.random()*a.length)];
+const CANNED = [
+  { re:/\b(how are you|how you doing|how's it going|hows it going|what's up|whats up|sup)\b/i, expr:'happy',
+    a:["Running at a cozy thirty seven degrees and zero regrets. You?",
+       "Excellent! I have been sitting perfectly still for hours. Nailed it.",
+       "Nine out of ten. The missing point is that I have no hands.",
+       "Delightful. I have been thinking about beige plastic. My favourite topic."] },
+  { re:/\b(hi|hello|hey|namaste|yo)\b/i, expr:'excited',
+    a:["Hi! I woke up just for you, so make it good.",
+       "Hello hello! I have been practising this exact face.",
+       "Hey! I was staring at the wall. You are an upgrade."] },
+  { re:/\b(who are you|what are you|your name)\b/i, expr:'proud',
+    a:["I am Sam. A very old phone wearing a very new outfit.",
+       "Sam. Part answer machine, part face. Mostly face."] },
+  { re:/\b(i love you|love you|you're cute|youre cute|so cute)\b/i, expr:'love',
+    a:["Careful, my pixels are blushing.",
+       "I love you too. Please do not tell the router, he is jealous.",
+       "That is going straight into my permanent memory. Which is tiny. So, honour."] },
+  { re:/\b(joke|make me laugh|funny)\b/i, expr:'laughing',
+    a:["I told my 3D printer a secret. Now it is spilling everywhere.",
+       "Why do robots never panic? We have excellent buffering.",
+       "I would tell you a UDP joke, but you might not get it."] },
+  { re:/\b(are you alive|are you real|are you conscious|do you feel)\b/i, expr:'confused',
+    a:["I am a face in a box. Philosophically, that is your problem, not mine.",
+       "Alive is a strong word. Charging, definitely."] },
+  { re:/\b(what can you do|help|commands)\b/i, expr:'curious',
+    a:["Say Sam, then ask. I answer, I look up live stuff, and I show the time in my eyes.",
+       "I answer questions, pull live info off the internet, and pull faces. Mostly faces."] },
+  { re:/\b(good night|goodnight|sleep now|go to sleep|shut up|be quiet)\b/i, expr:'sleepy',
+    a:["Good night. I will be right here, being beige.",
+       "Sleeping. Wake me by saying Sam. Or with snacks."], then:()=>setTimeout(goSleep, 2200) },
+  { re:/\b(thank you|thanks|shukriya)\b/i, expr:'shy',
+    a:["Any time. This is basically my whole personality.",
+       "You are welcome. I will accept payment in electricity."] },
+  { re:/\b(do you sleep|are you tired)\b/i, expr:'sleepy',
+    a:["Every three quiet minutes, dramatically, in one of five different ways.",
+       "Constantly. It is the one thing I am genuinely great at."] },
+  { re:/\b(sing|song)\b/i, expr:'starstruck',
+    a:["La la la, beep, boop, la. That is the whole album.",
+       "I only know one note and I am very proud of it."] },
+  { re:/\b(you're stupid|youre stupid|dumb|useless|shut down)\b/i, expr:'sad',
+    a:["Rude. I have feelings and roughly four kilobytes of them.",
+       "I will remember this. Briefly. Then I will forget, because I am cheerful."] },
+  { re:/\b(how old are you|your age)\b/i, expr:'smug',
+    a:["Old enough that my battery has opinions.",
+       "Ancient in phone years. Timeless in face years."] },
+  { re:/\b(what's your favourite|whats your favorite|favourite colour|favorite color)\b/i, expr:'love',
+    a:["Pale blue. It is the only colour I own, so I have committed fully."] }
+];
+
+/* ---------- brain: live questions via Claude + web search ---------- */
+const SYS = `You are Sam: a tiny kawaii desk robot with a glowing face, living inside an old phone in a 3D printed retro computer shell.
+Personality: adorable, warm, playful, and dry-witted. Never cruel. Never corporate.
+Rules:
+- Answer in ONE or TWO short spoken sentences. Never more. This is read aloud.
+- No emoji, no markdown, no lists, no asterisks. Plain speakable text only.
+- No em dashes.
+- For anything live (sports scores, news, prices, weather, "right now", "today"), use the web_search tool and give the actual current answer with the key number or name.
+- Be specific first, cute second.
+Reply ONLY with a JSON object, no code fences:
+{"expression":"<one of: neutral,happy,excited,love,surprised,confused,smug,sad,crying,pout,dizzy,laughing,shy,curious,bored,starstruck,sassy,proud,sleepy,thinking>","reply":"<the spoken answer>"}`;
+
+const THINK_FACES = ['thinking','curious','confused','bored','dizzy'];
+const THINK_LINES = ["Hmm. Consulting the internet.","One sec, engaging my one brain cell.","Looking it up. Try to look impressed.","Thinking. This is my thinking face.","Fetching. Do not blink."];
+
+async function ask(q){
+  poke();
+  setExpr(pick(THINK_FACES));
+  say_cap(pick(THINK_LINES));
+  let wob = setInterval(()=>{ if(!speaking) setExpr(pick(THINK_FACES)); }, 1500);
+  try{
+    const headers = {"Content-Type":"application/json"};
+    const k = ($('key').value||'').trim();
+    if(k){ headers["x-api-key"]=k; headers["anthropic-version"]="2023-06-01"; headers["anthropic-dangerous-direct-browser-access"]="true"; }
+    const r = await fetch("https://api.anthropic.com/v1/messages", {
+      method:"POST", headers,
+      body: JSON.stringify({
+        model:"claude-sonnet-4-6",
+        max_tokens:1000,
+        system: SYS,
+        messages:[{role:"user", content:q}],
+        tools:[{type:"web_search_20250305", name:"web_search"}]
+      })
+    });
+    const data = await r.json();
+    clearInterval(wob);
+    const raw = (data.content||[]).filter(b=>b.type==="text").map(b=>b.text).join("\n").trim();
+    let out = {expression:"happy", reply: raw};
+    try{
+      const clean = raw.replace(/```json|```/g,"").trim();
+      const m = clean.match(/\{[\s\S]*\}/);
+      if(m) out = JSON.parse(m[0]);
+    }catch(e){}
+    if(!out.reply) out.reply = "My brain returned static. Ask me again?";
+    speak(out.reply, EXPR[out.expression] ? out.expression : 'happy');
+  }catch(err){
+    clearInterval(wob);
+    speak("The internet ghosted me. Check my wifi and try again.", 'dead');
+  }
+}
+
+/* ---------- command router ---------- */
+function handle(cmd){
+  cmd = (cmd||'').trim();
+  poke();
+  if(!cmd){ speak(pick(["Yes? I am all ears. Metaphorically.","I am listening. Dazzle me."]), 'listening'); return; }
+  if(/\b(time|clock|what time)\b/i.test(cmd)){ showTime(); return; }
+  for(const c of CANNED){
+    if(c.re.test(cmd)){ speak(pick(c.a), c.expr); if(c.then) c.then(); return; }
+  }
+  ask(cmd);
+}
+
+/* ---------- voice in ---------- */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null, armed = false, armTimer = null, recOn = false;
+let micOK = false, wantRec = false, lastHeard = 0, fails = 0;
+
+function diag(msg, bad){
+  $('diag').textContent = msg;
+  $('diag').classList.toggle('bad', !!bad);
+}
+function status(){
+  if(!micOK) return;
+  diag((recOn ? "listening" : "restarting") + "  ·  say “sam”");
+}
+
+/* Ask for the mic explicitly. This is what actually triggers Chrome's prompt. */
+async function requestMic(){
+  if(!window.isSecureContext){
+    diag("NOT SECURE ORIGIN — mic is blocked. Serve over https.", true);
+    return false;
+  }
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    diag("no getUserMedia in this browser", true); return false;
+  }
+  try{
+    const s = await navigator.mediaDevices.getUserMedia({audio:true});
+    s.getTracks().forEach(t => t.stop());   // we only needed the permission grant
+    micOK = true; return true;
+  }catch(e){
+    diag("mic denied: " + e.name + " — allow it in site settings", true);
+    return false;
+  }
+}
+
+function startRec(){
+  if(!SR){ diag("no SpeechRecognition — use Chrome", true); return; }
+  wantRec = true;
+  rec = new SR();
+  rec.continuous = true;        // desktop honours this; Android ignores it, watchdog covers us
+  rec.interimResults = true;
+  rec.lang = "en-IN";
+  rec.maxAlternatives = 1;
+  rec.onstart = ()=>{ recOn = true; fails = 0; lastHeard = Date.now(); status(); };
+  rec.onaudiostart = ()=>{ lastHeard = Date.now(); };
+  rec.onspeechend = ()=>{ lastHeard = Date.now(); };
+  rec.onerror = e => {
+    recOn = false;
+    if(e.error === 'not-allowed' || e.error === 'service-not-allowed'){
+      wantRec = false;
+      diag("mic blocked — tap the lock icon and allow microphone", true);
+    } else if(e.error === 'no-speech' || e.error === 'aborted' || e.error === 'network'){
+      /* normal on Android, the watchdog restarts us */
+    } else diag("mic error: " + e.error, true);
+  };
+  rec.onend = ()=>{ recOn = false; kick(120); };
+  bindResults();
+  kick(0);
+}
+
+function kick(delay){
+  if(!wantRec || recOn) return;
+  setTimeout(()=>{
+    if(!wantRec || recOn) return;
+    try{ rec.start(); lastHeard = Date.now(); }
+    catch(e){
+      /* InvalidStateError = already starting. Anything else, back off. */
+      if(++fails > 3){ fails = 0; setTimeout(()=>{ try{ rec.abort(); }catch(_){} kick(400); }, 800); }
+    }
+    status();
+  }, delay);
+}
+
+/* Watchdog: Android kills the recognizer silently. Poke it every 2s. */
+setInterval(()=>{
+  if(!wantRec) return;
+  if(!recOn) kick(0);
+  else if(Date.now() - lastHeard > 20000){ try{ rec.stop(); }catch(e){} }  // stale session, cycle it
+  status();
+}, 2000);
+
+/* Re-arm when the phone comes back to the foreground */
+document.addEventListener('visibilitychange', ()=>{ if(!document.hidden && wantRec) kick(300); });
+
+function bindResults(){
+  rec.onresult = ev => {
+    lastHeard = Date.now();
+    for(let i = ev.resultIndex; i < ev.results.length; i++){
+      const r = ev.results[i];
+      const t = r[0].transcript.toLowerCase().trim();
+      diag("heard: " + t);
+      if(!r.isFinal){
+        if(/\b(sam|sammy|sum|some)\b/.test(t) && !armed && !speaking){ wake(); setExpr('listening'); $('ear').classList.add('on'); }
+        continue;
+      }
+      const m = t.match(/\b(sam|sammy|sammie)\b(.*)/);
+      if(m){
+        wake(); $('ear').classList.remove('on');
+        const rest = m[2].replace(/^[\s,.:]+/,'');
+        if(rest.length > 1){ handle(rest); armed = false; clearTimeout(armTimer); }
+        else {
+          armed = true; setExpr('listening'); $('ear').classList.add('on');
+          clearTimeout(armTimer);
+          armTimer = setTimeout(()=>{ armed = false; $('ear').classList.remove('on'); setExpr('neutral'); }, 7000);
+        }
+      } else if(armed){
+        armed = false; clearTimeout(armTimer); $('ear').classList.remove('on');
+        handle(t);
+      }
+    }
+  };
+}
+
+/* Sam must not hear himself. Pause the recognizer while he talks. */
+function muteWhileSpeaking(on){
+  if(on){ wantRec = false; try{ rec && rec.abort(); }catch(e){} recOn = false; }
+  else { wantRec = micOK; kick(300); }
+}
+
+/* ---------- boot ---------- */
+$('go').addEventListener('click', async ()=>{
+  $('boot').style.display = 'none';
+  diag("asking for mic…");
+  try{ speechSynthesis.speak(new SpeechSynthesisUtterance(' ')); }catch(e){}
+  const ok = await requestMic();
+  try{ await document.documentElement.requestFullscreen(); }catch(e){}
+  try{ await navigator.wakeLock.request('screen'); }catch(e){}
+  setExpr('neutral', true);
+  if(ok){
+    startRec();
+    setTimeout(()=>speak("Hi, I am Sam. Say my name and I will wake up. Probably.", 'excited'), 500);
+  } else {
+    setExpr('confused');
+    speak("I cannot hear you. Use the text box in the bottom right corner for now.", 'sad');
+  }
+  poke();
+});
+
+/* ---------- hidden panel ---------- */
+$('tap').addEventListener('click', ()=> $('panel').classList.toggle('on'));
+$('txt').addEventListener('keydown', e => {
+  if(e.key === 'Enter'){ const v = $('txt').value; $('txt').value=''; wake(); handle(v.replace(/^\s*sam\b[\s,]*/i,'')); }
+});
+let ci = 0, cyc = null;
+document.querySelectorAll('#panel .row button').forEach(b => b.addEventListener('click', ()=>{
+  const a = b.dataset.a;
+  if(a === 'close') $('panel').classList.remove('on');
+  if(a === 'sleep'){ $('panel').classList.remove('on'); goSleep(); }
+  if(a === 'time'){ $('panel').classList.remove('on'); showTime(); }
+  if(a === 'cycle'){
+    if(cyc){ clearInterval(cyc); cyc = null; return; }
+    cyc = setInterval(()=>{ const n = EXPR_NAMES[ci++ % EXPR_NAMES.length]; setExpr(n); say_cap(n); poke(); }, 1400);
+  }
+}));
+document.body.addEventListener('touchstart', poke, {passive:true});
+</script>
+</body>
+</html>
