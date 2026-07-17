@@ -596,13 +596,16 @@ const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 let rec = null, armed = false, armTimer = null, recOn = false;
 let micOK = false, wantRec = false, lastHeard = 0, fails = 0;
 
-function diag(msg, bad){
+let diagHold = 0;
+function diag(msg, bad, hold){
+  if(Date.now() < diagHold && !bad) return;
   $('diag').textContent = msg;
   $('diag').classList.toggle('bad', !!bad);
+  if(hold) diagHold = Date.now() + hold;
 }
 function status(){
   if(!micOK) return;
-  diag((recOn ? "listening" : "restarting") + "  ·  say “sam”");
+  diag((recOn ? "● listening" : "○ restarting") + "  ·  say “sam”");
 }
 
 /* Ask for the mic explicitly. This is what actually triggers Chrome's prompt. */
@@ -676,10 +679,11 @@ document.addEventListener('visibilitychange', ()=>{ if(!document.hidden && wantR
 function bindResults(){
   rec.onresult = ev => {
     lastHeard = Date.now();
+    if(Date.now() < deafUntil && speaking) return;   // ignore his own voice
     for(let i = ev.resultIndex; i < ev.results.length; i++){
       const r = ev.results[i];
       const t = r[0].transcript.toLowerCase().trim();
-      diag("heard: " + t);
+      diag("heard: " + t, false, 3000);
       if(!r.isFinal){
         if(/\b(sam|sammy|sum|some)\b/.test(t) && !armed && !speaking){ wake(); setExpr('listening'); $('ear').classList.add('on'); }
         continue;
@@ -702,11 +706,22 @@ function bindResults(){
   };
 }
 
-/* Sam must not hear himself. Pause the recognizer while he talks. */
+/* Sam must not hear himself — but NEVER kill the recognizer to do it.
+   Chrome Android often fails to fire TTS onend, which would deafen him for good.
+   So we keep listening and just discard input while he talks. */
+let deafUntil = 0;
 function muteWhileSpeaking(on){
-  if(on){ wantRec = false; try{ rec && rec.abort(); }catch(e){} recOn = false; }
-  else { wantRec = micOK; kick(300); }
+  if(on) deafUntil = Date.now() + 60000;       // ceiling, overwritten on end
+  else deafUntil = Date.now() + 500;           // brief tail so he ignores his own echo
 }
+
+/* Watchdog: if TTS silently dies, un-stick the speaking flag. */
+setInterval(()=>{
+  if(speaking && !speechSynthesis.speaking && !speechSynthesis.pending){
+    speaking = false; deafUntil = Date.now() + 300; poke();
+    if(!sleeping && !timeMode) setExpr('neutral');
+  }
+}, 700);
 
 /* ---------- boot ---------- */
 $('go').addEventListener('click', async ()=>{
